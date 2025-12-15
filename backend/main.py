@@ -15,9 +15,8 @@ from app.users import (
     admin_required,
 )
 
-# -------------------------------------------------
+
 # App lifespan
-# -------------------------------------------------
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,9 +25,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-# -------------------------------------------------
+
 # CORS
-# -------------------------------------------------
 
 app.add_middleware(
     CORSMiddleware,
@@ -41,9 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# -------------------------------------------------
 # Auth routes
-# -------------------------------------------------
 
 app.include_router(
     fastapi_users.get_auth_router(auth_backend),
@@ -57,9 +53,8 @@ app.include_router(
     tags=["auth"],
 )
 
-# -------------------------------------------------
+
 # Internal / Admin
-# -------------------------------------------------
 
 @app.post("/internal/make-admin/{user_id}", tags=["internal"])
 async def make_admin(
@@ -80,9 +75,7 @@ async def make_admin(
 
     return {"message": f"{user.email} is now admin"}
 
-# -------------------------------------------------
 # Task routes
-# -------------------------------------------------
 
 @app.post("/tasks", tags=["tasks"])
 async def create_task(
@@ -91,7 +84,7 @@ async def create_task(
     session: AsyncSession = Depends(get_async_session),
 ):
     task = Task(
-        user_id=str(user.id),  # UUID → str
+        user_id=str(user.id), 
         title=task_data.title,
         description=task_data.description,
     )
@@ -109,7 +102,7 @@ async def get_my_tasks(
     session: AsyncSession = Depends(get_async_session),
 ):
     result = await session.execute(
-        select(Task).where(Task.user_id == str(user.id))  # ✅ UUID → str
+        select(Task).where(Task.user_id == str(user.id)) 
     )
     return result.scalars().all()
 
@@ -120,13 +113,12 @@ async def delete_task(
     user: User = Depends(current_active_user),
     session: AsyncSession = Depends(get_async_session),
 ):
-    # 1️⃣ Convert task_id string → UUID
+    
     try:
         task_uuid = uuid.UUID(task_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid task ID")
 
-    # 2️⃣ Fetch task using UUID
     result = await session.execute(
         select(Task).where(Task.id == task_uuid)
     )
@@ -135,22 +127,19 @@ async def delete_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    # 3️⃣ Ownership check (UUID ↔ UUID)
     if task.user_id != user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to delete this task",
         )
 
-    # 4️⃣ Delete
+    
     await session.delete(task)
     await session.commit()
 
     return {"success": True, "message": "Task deleted successfully"}
 
-# -------------------------------------------------
 # Admin routes
-# -------------------------------------------------
 
 @app.get("/admin/tasks", tags=["admin"])
 async def admin_get_all_tasks(
@@ -160,9 +149,8 @@ async def admin_get_all_tasks(
     result = await session.execute(select(Task))
     return result.scalars().all()
 
-# -------------------------------------------------
+
 # User routes
-# -------------------------------------------------
 
 @app.get("/users/me", tags=["users"])
 async def read_current_user(
