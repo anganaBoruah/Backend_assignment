@@ -1,5 +1,6 @@
 import uuid
 from sqlalchemy import Column, String, Text, Boolean, ForeignKey
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, relationship
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID
 
@@ -24,9 +25,9 @@ class Task(Base):
     __tablename__ = "tasks"
 
     id = Column(
-        String(36),
+        UUID(as_uuid=True),
         primary_key=True,
-        default=lambda: str(uuid.uuid4())
+        default=uuid.uuid4
     )
 
     title = Column(String, nullable=False)
@@ -34,7 +35,7 @@ class Task(Base):
     completed = Column(Boolean, default=False)
 
     user_id = Column(
-        String(36),
+        UUID(as_uuid=True),
         ForeignKey("users.id"),
         nullable=False
     )
