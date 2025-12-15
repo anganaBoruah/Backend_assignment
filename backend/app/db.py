@@ -14,13 +14,11 @@ from app.models import Base, User
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "sqlite+aiosqlite:///./test.db"
+    "postgresql+asyncpg://postgres:Angana15@localhost:5432/backend_assignment"
 )
-
 
 engine = create_async_engine(
     DATABASE_URL,
-    future=True,
     echo=False,
 )
 

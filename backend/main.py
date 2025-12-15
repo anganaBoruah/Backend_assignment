@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-
+import uuid
 from app.db import get_async_session, create_db_and_tables
 from app.models import Task, User
 from app.schemas import TaskCreate, UserRead, UserCreate
@@ -91,7 +91,7 @@ async def create_task(
     session: AsyncSession = Depends(get_async_session),
 ):
     task = Task(
-        user_id=str(user.id),  # ✅ UUID → str
+        user_id=str(user.id),  # UUID → str
         title=task_data.title,
         description=task_data.description,
     )
@@ -120,21 +120,29 @@ async def delete_task(
     user: User = Depends(current_active_user),
     session: AsyncSession = Depends(get_async_session),
 ):
+    # 1️⃣ Convert task_id string → UUID
+    try:
+        task_uuid = uuid.UUID(task_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid task ID")
+
+    # 2️⃣ Fetch task using UUID
     result = await session.execute(
-        select(Task).where(Task.id == task_id)
+        select(Task).where(Task.id == task_uuid)
     )
     task = result.scalars().first()
 
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    # ✅ FIXED comparison
-    if task.user_id != str(user.id) and not user.is_admin:
+    # 3️⃣ Ownership check (UUID ↔ UUID)
+    if task.user_id != user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to delete this task",
         )
 
+    # 4️⃣ Delete
     await session.delete(task)
     await session.commit()
 
@@ -165,6 +173,7 @@ async def read_current_user(
         "email": user.email,
         "is_admin": user.is_admin,
     }
+
 
 
 
